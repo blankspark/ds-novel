@@ -1,0 +1,5 @@
+{
+  "model": "deepseek-v4-pro",
+  "base_url": "https://api.scnet.cn/api/gw/v1",
+  "max_tokens": 1000000
+}

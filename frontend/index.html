@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f0e7" />
+    <title>叙光 · 小说创作助手</title>
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <div class="paper-grain" aria-hidden="true"></div>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <div class="brand-mark">叙</div>
+          <div>
+            <strong>叙光</strong>
+            <span>Novel Companion</span>
+          </div>
+        </div>
+
+        <button class="new-chat" id="newChatButton" type="button">
+          <span>＋</span> 新的篇章
+        </button>
+
+        <div class="sidebar-label">最近对话</div>
+        <nav class="conversation-list" id="conversationList" aria-label="最近对话"></nav>
+
+        <div class="sidebar-foot">
+          <span class="status-dot" id="statusDot"></span>
+          <div>
+            <strong id="modelName">连接中</strong>
+            <span id="modelStatus">检查模型配置…</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-panel">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenuButton" type="button" aria-label="打开菜单">☰</button>
+          <div>
+            <span class="chapter-kicker">创作桌面</span>
+            <h1 id="conversationTitle">未命名的故事</h1>
+          </div>
+          <label class="mode-control">
+            <span>工作方式</span>
+            <select id="modeSelect">
+              <option value="draft">写作</option>
+              <option value="brainstorm">构思</option>
+              <option value="continue">续写</option>
+              <option value="revise">润色</option>
+            </select>
+          </label>
+        </header>
+
+        <section class="messages" id="messages" aria-live="polite">
+          <div class="welcome" id="welcome">
+            <div class="welcome-ornament">✦</div>
+            <p class="welcome-kicker">把尚未成形的故事，交给文字</p>
+            <h2>今晚，想写一个怎样的故事？</h2>
+            <p class="welcome-copy">我可以陪你寻找人物的欲望与困境，也可以直接接过笔，写出下一幕。</p>
+            <div class="suggestions">
+              <button type="button" data-prompt="帮我设计一个发生在暴雨夜列车上的悬疑故事，先给出核心冲突和三位主要人物。">
+                <span>悬疑构思</span>暴雨夜的末班列车
+              </button>
+              <button type="button" data-prompt="写一个约800字的开篇：多年未归的女儿在除夕夜推开老宅的门，发现餐桌上摆着六副碗筷。第三人称限知，克制冷峻。">
+                <span>直接开篇</span>老宅里的第六副碗筷
+              </button>
+              <button type="button" data-prompt="我会粘贴一段小说，请保持原意和人物语气，重点改善节奏、画面感与对话潜台词。">
+                <span>文字打磨</span>润色已有章节
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <button class="jump-bottom" id="jumpBottomButton" type="button" aria-label="回到最新消息" title="回到最新消息" hidden>↓</button>
+
+        <div class="composer-wrap">
+          <form class="composer" id="chatForm">
+            <textarea id="messageInput" rows="1" maxlength="100000" placeholder="写下情节、人物，或贴一段想继续的文字……" aria-label="消息"></textarea>
+            <div class="composer-bottom">
+              <div class="composer-hint"><kbd>Enter</kbd> 发送 · <kbd>Shift Enter</kbd> 换行</div>
+              <button class="stop-button" id="stopButton" type="button" hidden>停止</button>
+              <button class="send-button" id="sendButton" type="submit" aria-label="发送">
+                <span>发送</span><i>↗</i>
+              </button>
+            </div>
+          </form>
+          <p class="disclaimer">叙光可能会误解设定，重要情节请由作者最终确认。</p>
+        </div>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script src="/assets/app.js"></script>
+  </body>
+</html>
