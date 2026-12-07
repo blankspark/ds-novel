@@ -7,6 +7,11 @@ from pydantic import BaseModel, Field, field_validator
 from backend.sessions import SESSION_ID_PATTERN
 
 
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
+
+
 class ChatRequest(BaseModel):
     session_id: str = Field(min_length=1, max_length=64)
     content: str = Field(min_length=1, max_length=100_000)
@@ -16,7 +21,7 @@ class ChatRequest(BaseModel):
     @classmethod
     def valid_session_id(cls, value: str) -> str:
         if not SESSION_ID_PATTERN.fullmatch(value):
-            raise ValueError("session_id may only contain letters, numbers, underscore, and hyphen")
+            raise ValueError("session_id must be a numeric string")
         return value
 
     @field_validator("content")

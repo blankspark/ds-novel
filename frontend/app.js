@@ -3,6 +3,7 @@ const state = {
   conversations: [],
   activeId: null,
   streaming: false,
+  creating: false,
   controller: null,
   autoScroll: true,
 };
@@ -22,10 +23,102 @@ const el = {
   modelStatus: document.querySelector("#modelStatus"),
   statusDot: document.querySelector("#statusDot"),
   sidebar: document.querySelector("#sidebar"),
+  shell: document.querySelector("#appShell"),
   toast: document.querySelector("#toast"),
+  loginGate: document.querySelector("#loginGate"),
+  loginForm: document.querySelector("#loginForm"),
+  loginUser: document.querySelector("#loginUser"),
+  loginPass: document.querySelector("#loginPass"),
+  loginError: document.querySelector("#loginError"),
+  loginButton: document.querySelector("#loginButton"),
+  logout: document.querySelector("#logoutButton"),
 };
 
-bootstrap();
+start();
+
+async function start() {
+  registerServiceWorker();
+  const user = await checkAuth();
+  if (!user) {
+    showLoginGate();
+    return;
+  }
+  hideLoginGate();
+  await bootstrap();
+}
+
+async function checkAuth() {
+  try {
+    const response = await fetch("/api/auth/me");
+    if (!response.ok) return null;
+    const data = await response.json();
+    return data.user || null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function showLoginGate() {
+  el.loginGate.hidden = false;
+  el.shell.hidden = true;
+  el.loginPass.value = "";
+  setTimeout(() => el.loginUser.focus(), 60);
+}
+
+function hideLoginGate() {
+  el.loginGate.hidden = true;
+  el.shell.hidden = false;
+}
+
+async function apiFetch(url, options) {
+  const response = await fetch(url, options);
+  if (response.status === 401) {
+    showLoginGate();
+    throw new Error("登录已失效，请重新登录");
+  }
+  return response;
+}
+
+async function login(event) {
+  event.preventDefault();
+  el.loginError.hidden = true;
+  el.loginButton.disabled = true;
+  try {
+    const response = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: el.loginUser.value.trim(), password: el.loginPass.value }),
+    });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      throw new Error(detail.detail || "登录失败");
+    }
+    el.loginPass.value = "";
+    hideLoginGate();
+    await bootstrap();
+  } catch (error) {
+    el.loginError.textContent = error.message;
+    el.loginError.hidden = false;
+  } finally {
+    el.loginButton.disabled = false;
+  }
+}
+
+async function logout() {
+  try {
+    await fetch("/api/logout", { method: "POST" });
+  } catch (error) {
+    // 忽略网络错误，直接回到登录页
+  }
+  window.location.reload();
+}
+
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
 
 async function bootstrap() {
   el.mode.value = localStorage.getItem(MODE_KEY) || "draft";
@@ -41,7 +134,7 @@ async function bootstrap() {
 el.form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const content = el.input.value.trim();
-  if (!content || state.streaming) return;
+  if (!content || state.streaming || state.creating) return;
   await sendMessage(content);
 });
 
@@ -61,6 +154,8 @@ el.messages.addEventListener("scroll", () => {
 el.jumpBottom.addEventListener("click", () => scrollToBottom(true));
 el.stop.addEventListener("click", () => state.controller?.abort());
 el.mode.addEventListener("change", () => localStorage.setItem(MODE_KEY, el.mode.value));
+el.loginForm.addEventListener("submit", login);
+el.logout.addEventListener("click", logout);
 document.querySelector("#newChatButton").addEventListener("click", startNewConversation);
 document.querySelector("#mobileMenuButton").addEventListener("click", () => el.sidebar.classList.toggle("open"));
 document.querySelectorAll("[data-prompt]").forEach((button) => {
@@ -88,7 +183,7 @@ async function checkHealth() {
 
 async function loadSessionList() {
   try {
-    const response = await fetch("/api/sessions");
+    const response = await apiFetch("/api/sessions");
     if (!response.ok) throw new Error("历史记录加载失败");
     const data = await response.json();
     const active = activeConversation();
@@ -104,7 +199,7 @@ async function loadSessionList() {
 async function selectConversation(sessionId, smooth = true) {
   if (state.streaming) return showToast("请先停止当前生成");
   try {
-    const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}`);
+    const response = await apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}`);
     if (!response.ok) throw new Error("无法读取这段历史");
     const session = await response.json();
     const index = state.conversations.findIndex((item) => item.id === session.id);
@@ -123,14 +218,10 @@ async function selectConversation(sessionId, smooth = true) {
 async function sendMessage(content) {
   let conversation = activeConversation();
   if (!conversation) {
-    conversation = {
-      id: crypto.randomUUID(),
-      title: createTitle(content),
-      messages: [],
-      updated_at: new Date().toISOString(),
-    };
-    state.conversations.unshift(conversation);
-    state.activeId = conversation.id;
+    state.creating = true;
+    conversation = await createConversation();
+    state.creating = false;
+    if (!conversation) return;
   }
 
   conversation.messages ||= [];
@@ -153,7 +244,7 @@ async function sendMessage(content) {
   let answer = "";
 
   try {
-    const response = await fetch("/api/chat", {
+    const response = await apiFetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ session_id: conversation.id, content, mode: el.mode.value }),
@@ -225,6 +316,9 @@ function handleStreamEvent(streamEvent, view, answer) {
       break;
     case "tool-end":
       finishTool(view, streamEvent.id);
+      break;
+    case "title":
+      applyTitle(streamEvent.session_id, streamEvent.title);
       break;
     case "notice":
       view.notice.textContent = streamEvent.message;
@@ -350,13 +444,71 @@ function renderConversationList() {
     return;
   }
   for (const conversation of state.conversations) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `conversation-item${conversation.id === state.activeId ? " active" : ""}`;
-    button.textContent = conversation.title;
-    button.title = conversation.title;
-    button.addEventListener("click", () => selectConversation(conversation.id));
-    el.list.append(button);
+    const item = document.createElement("div");
+    item.className = `conversation-item${conversation.id === state.activeId ? " active" : ""}`;
+
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "conversation-open";
+    open.textContent = conversation.title;
+    open.title = conversation.title;
+    open.addEventListener("click", () => selectConversation(conversation.id));
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "conversation-delete";
+    remove.textContent = "×";
+    remove.title = "删除这段对话";
+    remove.setAttribute("aria-label", `删除对话：${conversation.title}`);
+    remove.addEventListener("click", (event) => {
+      event.stopPropagation();
+      deleteConversation(conversation.id);
+    });
+
+    item.append(open, remove);
+    el.list.append(item);
+  }
+}
+
+async function createConversation() {
+  try {
+    const response = await apiFetch("/api/sessions", { method: "POST" });
+    if (!response.ok) throw new Error("无法创建新的对话");
+    const session = await response.json();
+    session.messages ||= [];
+    state.conversations.unshift(session);
+    state.activeId = session.id;
+    return session;
+  } catch (error) {
+    showToast(error.message);
+    return null;
+  }
+}
+
+async function deleteConversation(sessionId) {
+  if (state.streaming) return showToast("请先停止当前生成");
+  const conversation = state.conversations.find((item) => item.id === sessionId);
+  if (!conversation) return;
+  if (!window.confirm(`确定删除「${conversation.title}」吗？删除后无法恢复。`)) return;
+  try {
+    const response = await apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      throw new Error(detail.detail || "删除失败");
+    }
+    state.conversations = state.conversations.filter((item) => item.id !== sessionId);
+    showToast("已删除这段对话");
+    if (state.activeId === sessionId) {
+      state.activeId = null;
+      if (state.conversations[0]) {
+        await selectConversation(state.conversations[0].id, false);
+        return;
+      }
+      renderActiveConversation();
+    }
+    renderConversationList();
+  } catch (error) {
+    showToast(error.message);
   }
 }
 
@@ -373,12 +525,20 @@ function activeConversation() {
   return state.conversations.find((item) => item.id === state.activeId) || null;
 }
 
+function applyTitle(sessionId, title) {
+  if (!title) return;
+  const conversation = state.conversations.find((item) => item.id === sessionId);
+  if (conversation) conversation.title = title;
+  if (state.activeId === sessionId) el.title.textContent = title;
+  renderConversationList();
+}
+
 function removeWelcome() {
   el.welcome.hidden = true;
 }
 
 function createTitle(content) {
-  return content.replace(/\s+/g, " ").slice(0, 28) + (content.length > 28 ? "…" : "");
+  return content.replace(/\s+/g, " ").slice(0, 10) + (content.length > 10 ? "…" : "");
 }
 
 function setStreaming(value) {

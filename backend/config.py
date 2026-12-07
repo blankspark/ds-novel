@@ -17,6 +17,7 @@ class LlmConfig(BaseModel):
     model: str
     base_url: str | None = None
     max_tokens: int = Field(default=4096, ge=1)
+    enable_thinking: bool = False
 
     @property
     def api_key(self) -> str:

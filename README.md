@@ -35,6 +35,8 @@ uv run python server.py --host 0.0.0.0 --port 8010 --reload
 
 `model` 是接口使用的模型名称；使用 OpenAI 兼容服务时设置 `base_url`，官方 OpenAI 可保持 `null`；`max_tokens` 是单次回复的最大输出。访问密钥从根目录 `.env` 的 `OPENAI_API_KEY` 读取，不进入模型配置和 Git。后端通过 LangChain `ChatOpenAI` 请求模型。
 
+当前硅基流动模型默认关闭思考：`enable_thinking` 为 `false`，省略时也默认为 `false`。设置 `base_url` 时，该参数随请求发送；兼容服务需支持此参数。需要开启时，将 `config/llm.json` 中的 `enable_thinking` 改为 `true`。修改配置后需重启后端服务。
+
 ## 提示词结构
 
 提示词全部直接放在 `prompts/` 根目录，并按职责合并：`novel_writer.md` 保存默认小说能力，`modes.md` 保存创作模式。`system.md` 专门留给用户填写，并在系统提示词末尾拼接，优先级高于默认创作规则。整个组合结果作为模型的 system 消息发送，优先于普通对话历史。

@@ -1,5 +1,6 @@
 {
-  "model": "deepseek-v4-pro",
-  "base_url": "https://api.scnet.cn/api/gw/v1",
-  "max_tokens": 1000000
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "base_url": "https://api.siliconflow.cn/v1",
+  "max_tokens": 1000000,
+  "enable_thinking": false
 }

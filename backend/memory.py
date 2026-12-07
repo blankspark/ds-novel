@@ -22,6 +22,18 @@ class CheckpointManager:
         await self.saver.setup()
         return self.saver
 
+    async def rename_threads(self, mapping: dict[str, str]) -> None:
+        """会话 ID 迁移时同步改写 checkpoint 中的 thread_id。"""
+        if not mapping or self.connection is None:
+            return
+        for old_id, new_id in mapping.items():
+            for table in ("checkpoints", "writes"):
+                await self.connection.execute(
+                    f"UPDATE {table} SET thread_id = ? WHERE thread_id = ?",
+                    (new_id, old_id),
+                )
+        await self.connection.commit()
+
     async def close(self) -> None:
         if self.connection is not None:
             await self.connection.close()

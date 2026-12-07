@@ -52,4 +52,5 @@ def build_chat_model(config: LlmConfig) -> ChatOpenAIWithReasoning:
     }
     if config.base_url:
         kwargs["base_url"] = config.base_url
+        kwargs["extra_body"] = {"enable_thinking": config.enable_thinking}
     return ChatOpenAIWithReasoning(**kwargs)

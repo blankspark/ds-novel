@@ -3,13 +3,37 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f0e7" />
+    <meta name="theme-color" content="#a6533b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>叙光 · 小说创作助手</title>
-    <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
+    <link rel="stylesheet" href="/assets/styles.css?v=6" />
   </head>
   <body>
     <div class="paper-grain" aria-hidden="true"></div>
-    <div class="app-shell">
+
+    <div class="login-gate" id="loginGate" hidden>
+      <form class="login-card" id="loginForm">
+        <div class="brand-mark">叙</div>
+        <p class="chapter-kicker">Novel Companion</p>
+        <h1>登录叙光</h1>
+        <p class="login-copy">验证通过后才能读取与写入你的故事。</p>
+        <label class="login-field">
+          <span>账号</span>
+          <input id="loginUser" name="username" autocomplete="username" value="admin" required />
+        </label>
+        <label class="login-field">
+          <span>密码</span>
+          <input id="loginPass" name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <p class="login-error" id="loginError" hidden></p>
+        <button class="login-submit" id="loginButton" type="submit">进入创作桌面</button>
+      </form>
+    </div>
+
+    <div class="app-shell" id="appShell">
       <aside class="sidebar" id="sidebar">
         <div class="brand">
           <div class="brand-mark">叙</div>
@@ -33,6 +57,7 @@
             <span id="modelStatus">检查模型配置…</span>
           </div>
         </div>
+        <button class="logout-button" id="logoutButton" type="button">退出登录</button>
       </aside>
 
       <main class="main-panel">
@@ -92,6 +117,6 @@
     </div>
 
     <div class="toast" id="toast" role="status" hidden></div>
-    <script src="/assets/app.js"></script>
+    <script src="/assets/app.js?v=6"></script>
   </body>
 </html>
