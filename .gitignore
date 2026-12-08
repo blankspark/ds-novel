@@ -14,4 +14,8 @@ wheels/
 *.log
 .data/
 
+# 本地部署凭证与打包产物
+.access/
+deploy-src.tgz
+
 tests/

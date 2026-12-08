@@ -7,7 +7,7 @@
 项目需要 Python 3.12+，推荐使用 [uv](https://docs.astral.sh/uv/)。
 
 ```powershell
-# 首次使用时复制模板，并在 .env 中填写 OPENAI_API_KEY
+# 首次使用时复制模板，填写 OPENAI_API_KEY，并把 APP_PASSWORD 改成强密码
 Copy-Item .env.example .env
 uv sync
 uv run python server.py
@@ -20,6 +20,10 @@ uv run python server.py
 ```powershell
 uv run python server.py --host 0.0.0.0 --port 8010 --reload
 ```
+
+## 远端部署
+
+`deploy/` 目录提供一键部署脚本，服务以登录账号运行，只监听 `127.0.0.1:8010`；公网 HTTPS 由 Tailscale Funnel 提供，PWA 可直接安装。完整步骤见 [deploy/DEPLOY.md](deploy/DEPLOY.md)。
 
 ## 模型配置
 
@@ -55,10 +59,11 @@ uv run python server.py --host 0.0.0.0 --port 8010 --reload
 ```text
 backend/       FastAPI、LangChain 模型、LangGraph 与历史存储
 config/        模型名称、密钥、地址和输出上限
+deploy/        一键部署脚本与运维手册
 frontend/      原生 HTML/CSS/JS 页面与流式渲染
 prompts/       按职责拆分的 Markdown 提示词模块
 .data/         SQLite checkpoint 与 sessions JSON（运行时生成）
-tests/         后端基础测试
+tests/         基础测试
 server.py      唯一启动入口
 ```
 
